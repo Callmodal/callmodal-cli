@@ -1,0 +1,40 @@
+{
+  "name": "@callmodal/cli",
+  "version": "0.1.1",
+  "description": "npx launcher for cm, the CallModal command line (runs the Python package callmodal-cli through uvx or pipx)",
+  "keywords": [
+    "callmodal",
+    "cli",
+    "voice-ai",
+    "phone-agents",
+    "mcp"
+  ],
+  "homepage": "https://docs.callmodal.com/sdks/cli/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Callmodal/callmodal-cli.git",
+    "directory": "sdks/cli-npm"
+  },
+  "bugs": {
+    "url": "https://github.com/Callmodal/callmodal-cli/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "cm": "bin/cm.js"
+  },
+  "files": [
+    "bin",
+    "lib"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/launcher.test.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "callmodalCli": "0.1.1"
+}

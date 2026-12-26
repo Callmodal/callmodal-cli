@@ -1,0 +1,85 @@
+# Manual release of `callmodal-cli` to PyPI. Started only by hand (Actions -> release-pypi -> Run workflow).
+# `dry_run` is on by default: everything runs except the upload. There is no registry token: PyPI trusts this
+# workflow file through OIDC (trusted publishing), and only the publish job, which runs no repository code, holds
+# `id-token: write`. One-time setup on PyPI: a trusted publisher for project `callmodal-cli`, this repository, workflow
+# `release-pypi.yml`, environment `pypi`.
+# `callmodal-cli` depends on `callmodal`, so release that package first.
+name: release-pypi
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release; must equal the version in pyproject.toml
+        type: string
+        required: true
+      dry_run:
+        description: Build and check only; upload nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-pypi
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build callmodal-cli
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: sdks/cli
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.12"
+      - name: Requested version matches the manifest
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          declared="$(uv version --short)"
+          if [[ "$VERSION" != "$declared" ]]; then
+            echo "::error::requested ${VERSION}, pyproject.toml says ${declared}"
+            exit 1
+          fi
+      - name: A real publish runs from main
+        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error::publish from main, not ${GITHUB_REF}"
+          exit 1
+      - name: Build wheel and sdist
+        run: uv build --out-dir "$GITHUB_WORKSPACE/dist"
+      - name: Metadata and long description render on PyPI
+        run: uvx twine@7.0.0 check --strict "$GITHUB_WORKSPACE"/dist/*.whl "$GITHUB_WORKSPACE"/dist/*.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish callmodal-cli to PyPI
+    needs: build
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist
+      - name: Publish (trusted publishing)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist

@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Build callmodal-cli
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: sdks/cli
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.12"
+      - name: Build wheel and sdist
+        run: uv build --out-dir dist
+      - name: Metadata and long description render on PyPI
+        run: uvx twine@7.0.0 check --strict dist/*.whl dist/*.tar.gz
+
+  npm:
+    name: Test the npx launcher
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: sdks/cli-npm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Tests
+        run: npm test
+      - name: Package contents
+        run: npm pack --dry-run
